@@ -89,6 +89,14 @@ class TestCivicGridWatch(unittest.TestCase):
         self.assertEqual(rows[0]["year"], 2021)
         self.assertEqual(rows[0]["renewable_pct_final_energy"], 12.2)
 
+    def test_zero_actual_ci_not_overwritten(self):
+        intensity = {"from": "t0", "to": "t1", "forecast_gco2_kwh": 120, "actual_gco2_kwh": 0, "index": "very low"}
+        generation = {"from": "t0", "to": "t1", "mix_pct": {"wind": 80.0, "nuclear": 20.0}}
+        weather = {"wind_speed_10m_kmh": 30.0}
+        result = cross_verify_snapshot(intensity, generation, weather)
+        self.assertEqual(result["carbon_intensity_gco2_kwh"], 0)
+        self.assertEqual(result["status"], "consistent")
+
 
 if __name__ == "__main__":
     unittest.main()
