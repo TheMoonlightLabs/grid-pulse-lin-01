@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "civic-grid-watch"
+version = "0.1.0"
+description = "Cross-verifies UK Grid Carbon Intensity, Generation Mix, Open-Meteo wind/solar, and World Bank renewable data with SHA-256 provenance."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+keywords = ["climate", "energy", "carbon-intensity", "open-data", "provenance"]
+
+[project.urls]
+Homepage = "https://themoonlightlabs.github.io/grid-pulse-lin-01/"
+Repository = "https://github.com/TheMoonlightLabs/grid-pulse-lin-01"
+
+[tool.setuptools.packages.find]
+where = ["src"]

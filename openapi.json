@@ -1,0 +1,49 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Civic Grid Watch API",
+    "version": "0.1.0",
+    "description": "Cross-verifies UK Grid Carbon Intensity, Generation Mix, Open-Meteo wind/solar, and World Bank renewable data with SHA-256 provenance.",
+    "license": {
+      "name": "MIT",
+      "url": "https://github.com/TheMoonlightLabs/grid-pulse-lin-01/blob/master/LICENSE"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://an-lin-civic-grid-watch.moonlightlabs.workers.dev",
+      "description": "Public Cloudflare Worker"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Health check",
+        "responses": { "200": { "description": "Service is healthy" } }
+      }
+    },
+    "/api/snapshot": {
+      "get": {
+        "summary": "Live cross-verified UK Grid Carbon Intensity & Open-Meteo snapshot with SHA-256 provenance",
+        "responses": { "200": { "description": "Verified snapshot JSON" } }
+      }
+    },
+    "/api/worldbank": {
+      "get": {
+        "summary": "World Bank renewable electricity share by ISO-3 country code",
+        "parameters": [
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "default": "GBR", "pattern": "^[A-Z]{3}$" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "World Bank renewable share data" },
+          "400": { "description": "Invalid country code" }
+        }
+      }
+    }
+  }
+}
