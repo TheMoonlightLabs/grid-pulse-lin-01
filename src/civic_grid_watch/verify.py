@@ -26,7 +26,9 @@ def cross_verify_snapshot(
     mix = generation.get("mix_pct") or {}
     renewable_pct = compute_renewable_share(mix)
     fossil_pct = compute_fossil_share(mix)
-    actual_ci = intensity.get("actual_gco2_kwh") or intensity.get("forecast_gco2_kwh")
+    actual_ci = intensity.get("actual_gco2_kwh")
+    if actual_ci is None:
+        actual_ci = intensity.get("forecast_gco2_kwh")
 
     anomalies: List[str] = []
     if actual_ci is not None:
