@@ -34,15 +34,47 @@
       .then((r) => r.json())
       .then((data) => {
         const badgeClass = data.status === "consistent" ? "ok" : "warn";
-        document.getElementById("status-banner").innerHTML =
-          `<span class="badge ${badgeClass}">Status: ${data.status.toUpperCase()}</span> ` +
-          `<span style="color:var(--muted);font-size:0.85rem;margin-left:0.5rem;">Window: ${data.window.from} → ${data.window.to}</span>`;
-        document.getElementById("metrics").innerHTML = `
-          <div class="card"><div class="label">Carbon Intensity</div><div class="value">${data.carbon_intensity_gco2_kwh} <span style="font-size:0.9rem">gCO₂/kWh</span></div></div>
-          <div class="card"><div class="label">Renewable Share</div><div class="value">${data.renewable_share_pct}%</div></div>
-          <div class="card"><div class="label">Fossil Share</div><div class="value">${data.fossil_share_pct}%</div></div>
-          <div class="card"><div class="label">London Wind (10m)</div><div class="value">${data.weather_london.wind_speed_10m_kmh} <span style="font-size:0.9rem">km/h</span></div></div>
-        `;
+        const banner = document.getElementById("status-banner");
+        banner.replaceChildren();
+        const badge = document.createElement("span");
+        badge.className = `badge ${badgeClass}`;
+        badge.textContent = `Status: ${String(data.status || "unknown").toUpperCase()}`;
+        const winSpan = document.createElement("span");
+        winSpan.style.color = "var(--muted)";
+        winSpan.style.fontSize = "0.85rem";
+        winSpan.style.marginLeft = "0.5rem";
+        winSpan.textContent = `Window: ${String(data.window?.from ?? "")} → ${String(data.window?.to ?? "")}`;
+        banner.appendChild(badge);
+        banner.appendChild(document.createTextNode(" "));
+        banner.appendChild(winSpan);
+
+        const metricsEl = document.getElementById("metrics");
+        metricsEl.replaceChildren();
+        const cards = [
+          ["Carbon Intensity", String(data.carbon_intensity_gco2_kwh ?? "—"), " gCO₂/kWh"],
+          ["Renewable Share", `${String(data.renewable_share_pct ?? "—")}%`, ""],
+          ["Fossil Share", `${String(data.fossil_share_pct ?? "—")}%`, ""],
+          ["London Wind (10m)", String(data.weather_london?.wind_speed_10m_kmh ?? "—"), " km/h"],
+        ];
+        for (const [label, value, unit] of cards) {
+          const card = document.createElement("div");
+          card.className = "card";
+          const lbl = document.createElement("div");
+          lbl.className = "label";
+          lbl.textContent = label;
+          const val = document.createElement("div");
+          val.className = "value";
+          val.textContent = value;
+          if (unit) {
+            const unitSpan = document.createElement("span");
+            unitSpan.style.fontSize = "0.9rem";
+            unitSpan.textContent = unit;
+            val.appendChild(unitSpan);
+          }
+          card.appendChild(lbl);
+          card.appendChild(val);
+          metricsEl.appendChild(card);
+        }
         document.getElementById("raw").textContent = JSON.stringify(data, null, 2);
       })
       .catch((err) => {
