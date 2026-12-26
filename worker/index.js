@@ -55,14 +55,19 @@ async function handleSnapshot() {
     return jsonResponse({ ok: false, error: "Incomplete upstream data" }, 502);
   }
 
-  const mix = {};
+  const mix = Object.create(null);
+  for (const item of mixList) {
+    if (!item || typeof item.fuel !== "string") continue;
+    if (["__proto__", "constructor", "prototype"].includes(item.fuel)) continue;
+    const perc = Number(item.perc ?? 0);
+    if (!Number.isFinite(perc) || perc < 0 || perc > 100) continue;
+    mix[item.fuel] = perc;
+  }
   let renewablePct = 0;
   let fossilPct = 0;
-  for (const item of mixList) {
-    const perc = Number(item.perc ?? 0);
-    mix[item.fuel] = perc;
-    if (RENEWABLE_FUELS.has(item.fuel)) renewablePct += perc;
-    if (FOSSIL_FUELS.has(item.fuel)) fossilPct += perc;
+  for (const [fuel, perc] of Object.entries(mix)) {
+    if (RENEWABLE_FUELS.has(fuel)) renewablePct += perc;
+    if (FOSSIL_FUELS.has(fuel)) fossilPct += perc;
   }
   renewablePct = Math.round(renewablePct * 100) / 100;
   fossilPct = Math.round(fossilPct * 100) / 100;
