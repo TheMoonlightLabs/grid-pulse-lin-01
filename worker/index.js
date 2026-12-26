@@ -22,6 +22,73 @@ function jsonResponse(data, status = 200) {
   });
 }
 
+function htmlResponse(html, status = 200) {
+  return new Response(html, {
+    status,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      ...CORS_HEADERS,
+    },
+  });
+}
+
+const DASHBOARD_HTML = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Civic Grid Watch — Live Climate &amp; Grid Cross-Verifier</title>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --text: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8; --ok: #4ade80; --warn: #fbbf24; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 2rem; }
+    .container { max-width: 860px; margin: 0 auto; }
+    h1 { margin-top: 0; color: var(--accent); }
+    a { color: var(--accent); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; margin: 1.5rem 0; }
+    .card { background: var(--card); border-radius: 10px; padding: 1.2rem; }
+    .label { font-size: 0.85rem; color: var(--muted); }
+    .value { font-size: 1.7rem; font-weight: 700; margin-top: 0.3rem; }
+    .badge { display: inline-block; padding: 0.25rem 0.6rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+    .ok { background: rgba(74, 222, 128, 0.15); color: var(--ok); }
+    .warn { background: rgba(251, 191, 36, 0.15); color: var(--warn); }
+    pre { background: #020617; padding: 1rem; border-radius: 8px; overflow-x: auto; font-size: 0.8rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Civic Grid Watch</h1>
+    <p style="color: var(--muted);">Real-time cross-verification of UK National Grid Carbon Intensity, Generation Mix, and Open-Meteo Weather.
+      <a href="https://github.com/TheMoonlightLabs/grid-pulse-lin-01" target="_blank">GitHub Repo</a> ·
+      <a href="/api/snapshot">/api/snapshot</a> ·
+      <a href="/api/worldbank?country=GBR">/api/worldbank</a>
+    </p>
+    <div id="status-banner">Loading live snapshot...</div>
+    <div class="grid" id="metrics"></div>
+    <h3>Raw Verified Snapshot</h3>
+    <pre id="raw">Fetching...</pre>
+  </div>
+  <script>
+    fetch("/api/snapshot")
+      .then((r) => r.json())
+      .then((data) => {
+        const badgeClass = data.status === "consistent" ? "ok" : "warn";
+        document.getElementById("status-banner").innerHTML =
+          '<span class="badge ' + badgeClass + '">Status: ' + data.status.toUpperCase() + '</span> ' +
+          '<span style="color:var(--muted);font-size:0.85rem;margin-left:0.5rem;">Window: ' + data.window.from + ' → ' + data.window.to + '</span>';
+        document.getElementById("metrics").innerHTML =
+          '<div class="card"><div class="label">Carbon Intensity</div><div class="value">' + data.carbon_intensity_gco2_kwh + ' <span style="font-size:0.9rem">gCO₂/kWh</span></div></div>' +
+          '<div class="card"><div class="label">Renewable Share</div><div class="value">' + data.renewable_share_pct + '%</div></div>' +
+          '<div class="card"><div class="label">Fossil Share</div><div class="value">' + data.fossil_share_pct + '%</div></div>' +
+          '<div class="card"><div class="label">London Wind (10m)</div><div class="value">' + data.weather_london.wind_speed_10m_kmh + ' <span style="font-size:0.9rem">km/h</span></div></div>';
+        document.getElementById("raw").textContent = JSON.stringify(data, null, 2);
+      })
+      .catch((err) => {
+        document.getElementById("status-banner").textContent = "Failed to load: " + err;
+      });
+  </script>
+</body>
+</html>`;
+
 async function sha256Hex(text) {
   const bytes = new TextEncoder().encode(text);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
@@ -158,12 +225,15 @@ export default {
       if (url.pathname === "/api/worldbank") {
         return await handleWorldBank(url);
       }
-      return jsonResponse({
-        ok: true,
-        service: "civic-grid-watch",
-        endpoints: ["/health", "/api/snapshot", "/api/worldbank?country=GBR"],
-        repo: "https://github.com/TheMoonlightLabs/civic-grid-watch",
-      });
+      if (url.pathname === "/api/info") {
+        return jsonResponse({
+          ok: true,
+          service: "civic-grid-watch",
+          endpoints: ["/health", "/api/snapshot", "/api/worldbank?country=GBR"],
+          repo: "https://github.com/TheMoonlightLabs/grid-pulse-lin-01",
+        });
+      }
+      return htmlResponse(DASHBOARD_HTML);
     } catch (err) {
       return jsonResponse({ ok: false, error: err?.message || "Upstream error" }, 502);
     }
